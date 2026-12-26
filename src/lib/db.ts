@@ -28,5 +28,5 @@ export async function query<T = Record<string, unknown>>(
   params?: unknown[]
 ): Promise<{ rows: T[]; rowCount: number | null }> {
   const pool = getPool();
-  return pool.query(text, params) as Promise<{ rows: T[]; rowCount: number | null }>;
+  return pool.query(text, params) as unknown as Promise<{ rows: T[]; rowCount: number | null }>;
 }
