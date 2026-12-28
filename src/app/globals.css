@@ -2,8 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
 body {
   @apply bg-slate-50 text-slate-800 antialiased;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Mencegah auto-zoom di iOS/mobile saat mengetik pada input form */
+@media (max-width: 1023px) {
+  input[type='text'],
+  input[type='number'],
+  input[type='password'],
+  input[type='date'],
+  input[type='search'],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 @media print {
