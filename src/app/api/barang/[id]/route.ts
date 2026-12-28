@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, hasRole } from '@/lib/auth';
 
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!hasRole(user, ['ADMIN'])) {
+    return NextResponse.json({ error: 'Hanya user ADMIN yang dapat mengubah data Barang & Jasa.' }, { status: 403 });
+  }
 
   try {
     const { id } = await ctx.params;
@@ -58,6 +61,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!hasRole(user, ['ADMIN'])) {
+    return NextResponse.json({ error: 'Hanya user ADMIN yang dapat menghapus data Barang & Jasa.' }, { status: 403 });
+  }
   try {
     const { id } = await ctx.params;
     await query('DELETE FROM barang_jasa WHERE nomor = $1', [Number(id)]);

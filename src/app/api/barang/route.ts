@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, hasRole } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
   const user = await getSessionUser();
@@ -73,6 +73,9 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!hasRole(user, ['ADMIN'])) {
+    return NextResponse.json({ error: 'Hanya user ADMIN yang dapat menambah data Barang & Jasa.' }, { status: 403 });
+  }
 
   try {
     const body = await req.json();

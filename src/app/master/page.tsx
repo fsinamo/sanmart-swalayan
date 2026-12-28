@@ -3,12 +3,13 @@
 import React, { useEffect, useState } from 'react';
 import AppShell from '@/components/AppShell';
 import { formatNumber, formatRupiah } from '@/lib/format';
-import { Plus, Search, Trash2, Edit2 } from 'lucide-react';
+import { Plus, Search, Trash2, Edit2, Lock } from 'lucide-react';
 
 type Tab = 'barang' | 'jenis' | 'pemasok' | 'pelanggan';
 
 export default function MasterPage() {
   const [tab, setTab] = useState<Tab>('barang');
+  const [userRole, setUserRole] = useState<string>('');
   const [q, setQ] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
   const [barang, setBarang] = useState<any[]>([]);
@@ -23,6 +24,15 @@ export default function MasterPage() {
   const [newJenis, setNewJenis] = useState({ kd_jenis_barang: '', keterangan: '' });
   const [newSup, setNewSup] = useState({ pemasok_id: '', nama_perusahaan: '', nama_sales: '', alamat: '', telp1: '' });
   const [newPel, setNewPel] = useState({ pelanggan_id: '', nama_pelanggan: '', alamat: '', telp1: '' });
+
+  const isAdmin = userRole.toUpperCase() === 'ADMIN';
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((d) => { if (d?.user?.role) setUserRole(d.user.role); })
+      .catch(() => {});
+  }, []);
 
   async function loadBarang() {
     const r = await fetch(`/api/barang?q=${encodeURIComponent(q)}&low_stock=${lowOnly ? '1' : '0'}&limit=60`);
@@ -52,6 +62,7 @@ export default function MasterPage() {
 
   async function saveBarang(e: React.FormEvent) {
     e.preventDefault();
+    if (!isAdmin) { setErr('Hanya user ADMIN yang dapat menyimpan perubahan Barang & Jasa.'); return; }
     setErr(''); setMsg('');
     const isEdit = Boolean(formBarang?.nomor);
     const r = await fetch(isEdit ? `/api/barang/${formBarang.nomor}` : '/api/barang', {
@@ -125,6 +136,13 @@ export default function MasterPage() {
 
       {tab === 'barang' && (
         <div className="space-y-4">
+          {!isAdmin && userRole && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+              <Lock className="w-4 h-4 shrink-0" />
+              <span><b>Mode Lihat Saja:</b> Penambahan dan perubahan data Barang &amp; Jasa dikunci khusus untuk user <b>ADMIN</b>.</span>
+            </div>
+          )}
+
           <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center justify-between">
             <div className="flex flex-wrap gap-2 items-center flex-1">
               <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -143,12 +161,18 @@ export default function MasterPage() {
                 Stok Menipis Saja
               </label>
             </div>
-            <button
-              onClick={() => setFormBarang({ item_id: '', barcode: '', nama_item: '', satuan: 'PCS', jenis: '', jumlah: 0, jumlah_di_gudang: 0, minimum_jumlah: 0, harga_beli: 0, harga_jual: 0, harga_jual_minimal: 0, produsen: '', lokasi: '', jumlah2: 0, harga2: 0 })}
-              className="px-3.5 py-2 bg-brand-600 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <Plus className="w-4 h-4" /> Tambah Barang
-            </button>
+            {isAdmin ? (
+              <button
+                onClick={() => setFormBarang({ item_id: '', barcode: '', nama_item: '', satuan: 'PCS', jenis: '', jumlah: 0, jumlah_di_gudang: 0, minimum_jumlah: 0, harga_beli: 0, harga_jual: 0, harga_jual_minimal: 0, produsen: '', lokasi: '', jumlah2: 0, harga2: 0 })}
+                className="px-3.5 py-2 bg-brand-600 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> Tambah Barang
+              </button>
+            ) : (
+              <span className="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-medium inline-flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" /> Editing Terkunci
+              </span>
+            )}
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -180,7 +204,11 @@ export default function MasterPage() {
                       <td className="py-2 px-2 text-right tabular-nums">{formatRupiah(it.harga_beli)}</td>
                       <td className="py-2 px-3 text-right font-semibold tabular-nums">{formatRupiah(it.harga_jual)}</td>
                       <td className="py-2 px-2 text-center">
-                        <button onClick={() => setFormBarang(it)} className="p-1 text-blue-600 hover:text-blue-800"><Edit2 className="w-3.5 h-3.5" /></button>
+                        {isAdmin ? (
+                          <button onClick={() => setFormBarang(it)} className="p-1 text-blue-600 hover:text-blue-800" title="Edit barang"><Edit2 className="w-3.5 h-3.5" /></button>
+                        ) : (
+                          <span className="inline-flex text-slate-300" title="Hanya user ADMIN"><Lock className="w-3.5 h-3.5" /></span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -279,7 +307,7 @@ export default function MasterPage() {
         </div>
       )}
 
-      {formBarang && (
+      {formBarang && isAdmin && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form onSubmit={saveBarang} className="bg-white rounded-2xl w-full max-w-2xl p-6 space-y-3 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-base">{formBarang.nomor ? 'Edit Barang' : 'Tambah Barang Baru'}</h3>
